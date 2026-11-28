@@ -1,48 +1,53 @@
-# Конвертер в текстовую графику
+# Image to ASCII Art Converter
 
-Приложение, конвертирующее изображения в текстовую графику (т. е. в текст из разных символов, которые в совокупности выглядят как изображение). Пример результата работы:
+A small Java application that downloads an image by URL and converts it into ASCII art: text made of characters that together reproduce the picture.
 
-![](pics/result.png)
+![Result example](pics/result.png)
 
-## Структура проекта
-Перед вами java-проект
+Built as a training project during the Java part of my Android development course (January 2024). The HTTP server and the web page were provided by the course; the converter logic is my own work.
 
-| Класс / Интерфейс      | Для чего? |
-| ----------- | ----------- |
-| `BadImageSizeException`      | Класс исключения      |
-| `TextColorSchema`   | Интерфейс цветовой схемы     |
-| `TextGraphicsConverter`   | Интерфейс конвертера картинок       |
-| `TextGraphicsConverter`   | Класс конвертера картинок (реализация интерфейсов)      |
-| `GServer`   | Класс сервера      |
-| `Main`   | Запуск приложения. В нём запускается сервер, также в нём можно конвертировать картинки в текстовые файлы без сервера        |
+## How it works
 
-## Принцип работы
-Приложение принимает URL картинки, передает в виде текста, качает и анализирует картинку, после чего отдаёт значение типа `String`, в котором содержится это изображение в виде текстовой графики.
+1. The image is downloaded from the given URL.
+2. Its aspect ratio is checked against the configured maximum. If the image is too wide, a `BadImageSizeException` is thrown.
+3. The image is scaled down proportionally to fit the maximum width and height.
+4. The scaled image is redrawn in grayscale.
+5. Each pixel's brightness (0–255) is mapped to a character by the color schema: darker areas get denser characters, lighter areas get lighter ones.
+6. Every character is written twice in a row to compensate for the height of text lines, and the result is returned as a `String`.
 
-В итоге мы видим такой результат, где более тёмные участки заменяются на более жирные символы, а светлые на более незаметные символы:
+![Brightness to characters](pics/symbols.png)
 
-![](pics/symbols.png)
+## Project structure
 
-Также конвертер в серверной части имеет возможность выставлять ему настройки перед конвертацией:
-- максимально допустимое соотношение сторон (ширины и высоты).
-- максимально допустимую высоту итогового изображения.
-- максимально допустимую ширину итогового изображения.
-- текстовую цветовую схему — объект специального интерфейса, который будет отвечать за превращение степени белого (числа от 0 до 255) в символ. 
+| Class / interface | Purpose |
+|---|---|
+| `TextGraphicsConverter` | Converter interface: `convert(url)` plus size, ratio and schema settings |
+| `TextGraphicsConverterMyVersion` | My implementation of the converter |
+| `TextColorSchema` | Interface that maps a brightness value to a character |
+| `TextColorDefault` | Default schema: `# $ @ % * + - '` |
+| `BadImageSizeException` | Thrown when the image aspect ratio exceeds the limit |
+| `GServer` | Local HTTP server with a simple web page (provided by the course) |
+| `Main` | Entry point: starts the server, or converts an image directly to the console |
 
-Используемая цветовая схема по умолчанию:
-```
-  List.of('#', '$', '@', '%', '*', '+', '-', '\'')
-```
+## Settings
 
-```java
-  this.converter.setMaxHeight(300);
-  this.converter.setMaxWidth(300);
-  this.converter.setMaxRatio(4);
-```
+The converter can be configured before conversion:
 
-```java
-  this.converter.setMaxHeight(300);
-  this.converter.setMaxWidth(70);
-  this.converter.setMaxRatio(4);
-```
-![](pics/parameters.png)
+    converter.setMaxWidth(300);
+    converter.setMaxHeight(300);
+    converter.setMaxRatio(4);
+    converter.setTextColorSchema(schema);
+
+- **Max width / max height:** the image is scaled down proportionally if it exceeds either limit.
+- **Max ratio:** maximum allowed width-to-height ratio of the source image.
+- **Color schema:** any implementation of `TextColorSchema` can replace the default character set.
+
+![Different size settings](pics/parameters.png)
+
+## Run
+
+Open the project in IntelliJ IDEA and run `Main`. The server starts on `http://localhost:8888`: paste an image URL into the page and press convert.
+
+## Tech
+
+Java, `javax.imageio`, `java.awt` (image scaling and grayscale conversion), `com.sun.net.httpserver`.
